@@ -1,0 +1,275 @@
+================================================================================
+                    EXPLICAÇÃO DO CÓDIGO: busca_comparacao.js
+                   Comparação de Algoritmos de Busca em Grafos
+================================================================================
+
+Este código implementa e compara três algoritmos diferentes de busca em grafos:
+Busca Gulosa, Busca em Largura (Custo Uniforme) e Busca A*.
+
+O objetivo é encontrar o caminho mais curto de Arad até Bucharest em um mapa
+da Romênia.
+
+================================================================================
+1. CLASSE: Adjacente
+================================================================================
+
+Propósito: Representa uma aresta (conexão) entre dois vértices em um grafo.
+
+constructor(vertice, custo)
+  - Recebe dois parâmetros:
+    * vertice: O vértice de destino dessa aresta
+    * custo: O custo (distância) para ir até esse vértice
+
+getVertice() / getCusto()
+  - Métodos simples que retornam o vértice e o custo dessa aresta
+
+Exemplo: Adjacente(Sibiu, 140) representa uma conexão para Sibiu com custo 140
+
+================================================================================
+2. CLASSE: Vertice
+================================================================================
+
+Propósito: Representa uma cidade (vértice) no grafo.
+
+constructor(rotulo, distObj)
+  - rotulo: Nome da cidade (ex: "Arad", "Bucharest")
+  - distObj: Distância em linha reta até o objetivo (heurística)
+  - visitado: Começa como false, marca se já foi visitado
+  - adjacentes: Array que armazena as cidades conectadas
+
+Métodos principais:
+  - getRotulo(): Retorna o nome da cidade
+  - getDistObj(): Retorna a heurística (distância em linha reta)
+  - isVisitado() / setVisitado(v): Gerencia o flag de visitação
+  - getAdjacentes(): Retorna todas as cidades conectadas
+  - adicionaAdjacente(adj): Adiciona uma nova conexão
+
+Exemplo: Um vértice "Arad" com distObj=366 significa que Arad está a 366 km
+em linha reta de Bucharest
+
+================================================================================
+3. CLASSE: Grafo
+================================================================================
+
+Propósito: Representa o mapa inteiro da Romênia com todas as cidades e conexões.
+
+constructor()
+  - Cria 14 vértices, um para cada cidade:
+    Arad (366), Zerind (374), Oradea (380), Sibiu (253), Timisoara (329),
+    Lugoj (244), Mehadia (241), Dobreta (242), Craiova (160), 
+    Rimnicu Vilcea (193), Fagaras (178), Pitesti (98), Bucharest (0), 
+    Giurgiu (77)
+
+  - Os números entre parênteses são as heurísticas (distância em linha reta)
+  - Bucharest tem 0 porque é o objetivo
+
+  - Depois, adiciona todas as conexões entre cidades:
+    * arad.adicionaAdjacente(new Adjacente(zerind, 75))
+      Significa: De Arad, pode ir para Zerind com custo 75
+
+resetVisitados()
+  - Reseta o flag "visitado" de todas as cidades para false
+  - Necessário quando se executa múltiplas buscas seguidas
+
+================================================================================
+4. CLASSE: Gulosa (Greedy Search)
+================================================================================
+
+Propósito: Implementa a Busca Gulosa usando APENAS a heurística h(n).
+
+Critério: Escolhe sempre o vértice com MENOR h(n) (distância em linha reta)
+
+constructor(objetivo)
+  - objetivo: O vértice de destino (Bucharest neste caso)
+
+busca(verticeAtual, custoAnterior = 0)
+  - Começa a busca de um vértice inicial
+
+Passo a passo:
+  1. Imprime o vértice atual
+  2. Adiciona o vértice atual ao caminho
+
+  3. Verifica se chegou ao destino:
+     if (verticeAtual === objetivo ou distObj === 0)
+       - Encontrado! Imprime o caminho e custo total
+
+  4. Se não encontrou:
+     - Pega todos os adjacentes (vizinhos) do vértice atual
+     - Filtra apenas os não visitados
+     - Para cada adjacente não visitado:
+       * Marca como visitado
+       * Ordena pela heurística h(n) (distância em linha reta)
+       * Insere em ordem crescente em vetorOrdenado
+
+  5. Imprime todos os adjacentes ordenados com suas heurísticas
+
+  6. Seleciona o primeiro da lista (MENOR h(n)) e faz busca recursiva
+
+Características:
+  - Ganancioso (sempre escolhe o que parece melhor agora)
+  - Rápido mas não garante o melhor caminho
+  - Pode ficar preso em ótimos locais
+
+================================================================================
+5. CLASSE: Largura (Uniform Cost Search)
+================================================================================
+
+Propósito: Implementa Busca em Largura usando APENAS o custo real g(n).
+
+Critério: Escolhe sempre o vértice com MENOR g(n) (custo acumulado de verdade)
+
+busca(verticeInicial)
+  - Usa uma fila de prioridade (array)
+  - Cada elemento na fila tem:
+    * vertice: O vértice
+    * g: Custo acumulado até esse vértice
+    * caminho: O caminho percorrido até agora
+
+Passo a passo:
+  1. Cria fila inicial com o vértice inicial (g=0, caminho=[])
+  2. Marca o vértice inicial como visitado
+
+  3. Enquanto houver vértices na fila:
+     - Ordena a fila pelo MENOR g(n)
+     - Remove o primeiro (que tem menor custo)
+     - Imprime informações: nome, g(n), caminho
+
+  4. Verifica se é o objetivo:
+     - Se sim, encontrado! Imprime resultado
+
+  5. Se não é o objetivo:
+     - Para cada adjacente não visitado:
+       * Marca como visitado
+       * Adiciona à fila com:
+         - g = g anterior + custo da aresta
+         - caminho = caminho anterior + novo vértice
+
+Características:
+  - Considera o custo REAL percorrido
+  - Garante encontrar o melhor caminho
+  - Mais eficiente que Gulosa em muitos casos
+  - Similar ao algoritmo de Dijkstra
+
+================================================================================
+6. CLASSE: AEstrela (A* Search)
+================================================================================
+
+Propósito: Implementa Busca A* usando AMBOS g(n) e h(n).
+
+Critério: Escolhe sempre o vértice com MENOR f(n) = g(n) + h(n)
+
+Onde:
+  - g(n) = Custo real percorrido até o vértice
+  - h(n) = Heurística (distância em linha reta até o objetivo)
+  - f(n) = Estimativa total do custo do caminho
+
+busca(verticeInicial)
+  - Usa uma fila de prioridade (array)
+  - Cada elemento na fila tem:
+    * vertice: O vértice
+    * g: Custo acumulado
+    * f: g(n) + h(n)
+    * caminho: O caminho percorrido
+
+Passo a passo:
+  1. Cria fila inicial com vértice inicial:
+     f = 0 + h(inicial) = 366 (no caso de Arad)
+
+  2. Enquanto houver vértices na fila:
+     - Ordena a fila pelo MENOR f(n)
+     - Remove o primeiro
+     - Imprime: nome, g(n), h(n), f(n), caminho
+
+  3. Verifica se é o objetivo:
+     - Se sim, encontrado!
+
+  4. Se não é o objetivo:
+     - Para cada adjacente não visitado:
+       * Calcula g = g anterior + custo da aresta
+       * Calcula f = g + h(adjacente)
+       * Adiciona à fila com esses valores
+
+Características:
+  - Combina o melhor dos dois mundos (custo real + heurística)
+  - Mais eficiente que Gulosa e Largura
+  - Garante encontrar o melhor caminho se h(n) for admissível
+  - Explora menos vértices que Largura
+  - É o algoritmo mais usado em navegação GPS
+
+================================================================================
+7. MAIN — Execução e Comparação
+================================================================================
+
+O código executa os três algoritmos em sequência:
+
+1. BUSCA GULOSA
+   - Chama gulosa.busca(mapa.arad)
+   - Reseta visitados com mapa.resetVisitados()
+
+2. BUSCA EM LARGURA
+   - Chama largura.busca(mapa.arad)
+   - Reseta visitados
+
+3. BUSCA A*
+   - Chama aestrela.busca(mapa.arad)
+
+Cada um imprime seu resultado final com:
+  - Caminho encontrado
+  - Custo total
+  - Passo a passo da execução
+
+================================================================================
+8. DIFERENÇAS PRINCIPAIS ENTRE OS ALGORITMOS
+================================================================================
+
+GULOSA:
+  ✓ Mais rápida
+  ✗ Não garante melhor caminho
+  Fórmula: Escolhe min h(n)
+
+LARGURA (Custo Uniforme):
+  ✓ Garante melhor caminho
+  ✗ Explora muitos vértices
+  Fórmula: Escolhe min g(n)
+
+A* (A ESTRELA):
+  ✓ Garante melhor caminho
+  ✓ Mais eficiente que Largura
+  Fórmula: Escolhe min f(n) = g(n) + h(n)
+
+================================================================================
+9. EXEMPLO PRÁTICO
+================================================================================
+
+Suponha que estamos em SIBIU e precisamos ir para BUCHAREST.
+
+Adjacentes de Sibiu:
+  - Oradea (151 km de estrada, 380 km heurística em linha reta)
+  - Arad (140 km de estrada, 366 km heurística)
+  - Fagaras (99 km de estrada, 178 km heurística)
+  - Rimnicu Vilcea (80 km de estrada, 193 km heurística)
+
+GULOSA escolheria: Fagaras (porque h=178, a menor heurística)
+
+LARGURA escolheria: Rimnicu Vilcea (porque g=80, menor custo de estrada)
+
+A* avaliaria f(n) para cada:
+  - Oradea: f = 151 + 380 = 531
+  - Arad: f = 140 + 366 = 506
+  - Fagaras: f = 99 + 178 = 277
+  - Rimnicu Vilcea: f = 80 + 193 = 273
+  A* escolheria: Rimnicu Vilcea (porque f=273, a menor)
+
+================================================================================
+CONCLUSÃO
+================================================================================
+
+Este código é um excelente exemplo de como diferentes estratégias de busca
+em grafos funcionam. Cada uma tem suas vantagens e desvantagens, e a escolha
+depende do problema específico.
+
+Para navegação GPS: Use A*
+Para encontrar o caminho SEMPRE mais curto: Use Largura
+Para uma solução rápida (mesmo que não seja ótima): Use Gulosa
+
+================================================================================
